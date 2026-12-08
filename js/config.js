@@ -4,5 +4,5 @@
 // https://terraran.github.io and http://localhost:5173. Must match GOOGLE_CLIENT_ID in Code.gs.
 export const config = {
   googleClientId: '501163435800-agtmqo92jg3b61tj6dafk0u73qergc0h.apps.googleusercontent.com',
-  sheetsUrl: '',
+  sheetsUrl: 'https://script.google.com/macros/s/AKfycbw6DIxRLPUmSeNeNoiYIgWwBdWYtIb9O1h-F5ZmCEF86KBTK4-860l-TkAeYZi2mgGV/exec',
 };
