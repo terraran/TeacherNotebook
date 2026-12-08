@@ -7,6 +7,7 @@ import { applyTheme, toggleTheme } from './theme.js';
 import { renderHome, tickHome, refreshHome } from './views/home.js';
 import { renderCalendar, setCalendarParams } from './views/calendar.js';
 import { renderSettings } from './views/settings.js';
+import { renderHelp } from './views/help.js';
 import { renderSetup, parseFile, confirmImport } from './views/setup.js';
 
 const main = document.querySelector('main');
@@ -14,7 +15,7 @@ const nav = document.querySelector('.nav');
 const themeBtn = document.querySelector('[data-theme-toggle]');
 const modeNote = document.querySelector('.mode-note');
 
-const ROUTES = { home: renderHome, calendar: renderCalendar, settings: renderSettings };
+const ROUTES = { home: renderHome, calendar: renderCalendar, settings: renderSettings, help: renderHelp };
 let current = '';
 
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';

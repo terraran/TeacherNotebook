@@ -1,9 +1,9 @@
 // Home: bento dashboard.
 
 import { html, parseDate, SLOTS, slotOf, toMin, dateKey, addDays, weekStart, thaiDateLong, thaiDateShort, DAY_ABBR, durationText } from '../util.js';
-import { occurrences, bySlot, happeningNow, nextLesson, shortName, awaitingLog, termStatus, startDate, findOccurrence } from '../model.js';
+import { occurrences, bySlot, happeningNow, nextLesson, shortName, termStatus, startDate, findOccurrence } from '../model.js';
 import { getData, write } from '../store.js';
-import { dot, itemLine, typeColor, occurrenceSheet } from '../ui.js';
+import { dot, itemLine, typeColor, occurrenceSheet, newEvent } from '../ui.js';
 import { recurringForm } from './settings.js';
 
 const SLOT_WEIGHT = SLOTS.map((s) => toMin(s.end) - toMin(s.start)); // 300:240:180:300 = 5:4:3:5
@@ -39,18 +39,18 @@ function heroInner(data, now) {
     const sameDay = next.date === dateKey(now);
     const when = sameDay ? 'วันนี้' : next.date === dateKey(addDays(now, 1)) ? 'พรุ่งนี้' : `${DAY_ABBR[startDate(next).getDay()]}. ${thaiDateShort(startDate(next))}`;
     cd = html`<button class="countdown" data-occ="${next.id}">
-      <div class="k">คาบถัดไป · กดเพื่อเตรียมสอน</div>
-      <div class="v">อีก ${durationText(mins)} <span>· ${shortName(data, next)}</span></div>
+      <div class="k">คาบถัดไป · อีก ${durationText(mins)}</div>
+      <div class="v">${shortName(data, next)}</div>
       <div class="meta"><span>${when} ${next.start}–${next.end}</span><span class="typelab">${dot(data, next.type)}${data.settings.types[next.type]?.name}</span></div>
+      <span class="go">เตรียมสอน ›</span>
     </button>`;
   } else cd = html`<div class="countdown"><div class="k">คาบถัดไป</div><div class="v">ไม่มีใน 30 วันนี้</div></div>`;
 
   return html`<div class="hero-top"><span>${thaiDateLong(now)}</span>
-      <span class="slot-pill ${slot ? '' : 'off'}">${slot ? `ช่วง${slot.name}` : 'นอกช่วง'}</span></div>
-    <div class="clock">${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}<span class="secs">${String(now.getSeconds()).padStart(2, '0')}</span></div>
-    <div class="now">${nowText}</div>
-    <div class="slotbar">${segs}</div>
-    ${cd}`;
+      <span class="clock">${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}</span></div>
+    <div class="now"><span class="slot-pill ${slot ? '' : 'off'}">${slot ? `ช่วง${slot.name}` : 'นอกช่วง'}</span> ${nowText}</div>
+    ${cd}
+    <div class="slotbar">${segs}</div>`;
 }
 
 function todayBox(data, now) {
@@ -59,7 +59,8 @@ function todayBox(data, now) {
   const g = bySlot(list);
   const cur = slotOf(now.getHours() * 60 + now.getMinutes())?.key;
   const band = list.find((o) => o.background);
-  return html`<h2>วันนี้ตามช่วง ${band ? html`<small>${band.title} ${band.start}–${band.end}</small>` : ''}</h2>
+  return html`<h2>วันนี้ <button class="btn small primary" data-add>+ เพิ่มรายการ</button></h2>
+    <p class="hint">กดรายการเพื่อดูรายละเอียด/เตรียมสอน${band ? ` · ${band.title} ${band.start}–${band.end}` : ''}</p>
     <div class="slots4">${SLOTS.map(
       (s) => html`<div class="tile ${s.key === cur ? 'cur' : ''}">
         <div class="tl"><span>${s.name}</span><span>${s.start}–${s.end}</span></div>
@@ -72,6 +73,7 @@ function weekBox(data, now) {
   const ws = weekStart(now);
   const today = dateKey(now);
   return html`<h2>สัปดาห์นี้ <small>${thaiDateShort(ws)} – ${thaiDateShort(addDays(ws, 6))}</small></h2>
+    <p class="hint">กดวันเพื่อเปิดปฏิทิน</p>
     <div class="weekdots">${[0, 1, 2, 3, 4, 5, 6].map((i) => {
       const d = addDays(ws, i);
       const g = bySlot(occurrences(data, dateKey(d)));
@@ -100,22 +102,8 @@ function termBox(data, now) {
     <div class="weeks">${Array.from({ length: t.weeks }, (_, i) => html`<i class="${i + 1 < t.week ? 'done' : i + 1 === t.week ? 'cur' : ''}"></i>`)}</div>`;
 }
 
-function logBox(data, now) {
-  const list = awaitingLog(data, now);
-  return html`<h2>รอบันทึกผล <small>เฟส 2</small></h2>
-    <div class="big">${list.length} <small>คาบ</small></div>
-    <div class="scroll">${list.slice(0, 3).map((o) => html`<div style="font-size:13px">${thaiDateShort(startDate(o))} · ${shortName(data, o)}</div>`)}
-    ${list.length ? '' : html`<div class="sub">คาบที่สอนจบแล้วจะมาขึ้นที่นี่</div>`}</div>`;
-}
-
-function homeworkBox() {
-  return html`<h2>การบ้านรอตรวจ <small>เฟส 2</small></h2>
-    <div class="big">0</div>
-    <div class="sub">ยังไม่มีการบ้านค้างตรวจ</div>`;
-}
-
 function noteBox(data) {
-  return html`<h2>โน้ตด่วน <small data-note-state></small></h2>
+  return html`<h2>โน้ตด่วน <small data-note-state>บันทึกอัตโนมัติ</small></h2>
     <textarea class="note-area" data-note placeholder="จดอะไรไว้ก่อนก็ได้…">${data.quickNote || ''}</textarea>`;
 }
 
@@ -123,16 +111,15 @@ export function renderHome(root) {
   const data = getData();
   const now = new Date();
   root.innerHTML = html`<div class="bento">
-    <section class="box hero c2 r3" data-hero>${heroInner(data, now)}</section>
+    <section class="box hero c2 r2" data-hero>${heroInner(data, now)}</section>
     <section class="box c2 r2" data-today>${todayBox(data, now)}</section>
     <section class="box" data-week>${weekBox(data, now)}</section>
     <section class="box dark" data-term>${termBox(data, now)}</section>
-    <section class="box lilac" data-logs>${logBox(data, now)}</section>
-    <section class="box soft">${homeworkBox()}</section>
     <section class="box c2">${noteBox(data)}</section>
   </div>`.__raw;
 
   root.onclick = (e) => {
+    if (e.target.closest('[data-add]')) return newEvent(new Date());
     const b = e.target.closest('[data-occ]');
     if (!b) return;
     const o = findOccurrence(getData(), b.dataset.occ);
@@ -152,20 +139,17 @@ export function renderHome(root) {
   });
 }
 
-/** Called every second while Home is shown: refresh the clock; refresh other boxes once a minute. */
+/** Called every second while Home is shown: refresh the hero; refresh other boxes once a minute. */
 export function tickHome(root) {
   const data = getData();
   const now = new Date();
   const hero = root.querySelector('[data-hero]');
-  if (!hero) return;
+  if (!hero || now.getSeconds() !== 0) return;
   hero.innerHTML = heroInner(data, now).__raw;
-  if (now.getSeconds() === 0) {
-    root.querySelector('[data-today]').innerHTML = todayBox(data, now).__raw;
-    if (now.getHours() === 0 && now.getMinutes() === 0) {
-      root.querySelector('[data-week]').innerHTML = weekBox(data, now).__raw;
-      root.querySelector('[data-term]').innerHTML = termBox(data, now).__raw;
-    }
-    root.querySelector('[data-logs]').innerHTML = logBox(data, now).__raw;
+  root.querySelector('[data-today]').innerHTML = todayBox(data, now).__raw;
+  if (now.getHours() === 0 && now.getMinutes() === 0) {
+    root.querySelector('[data-week]').innerHTML = weekBox(data, now).__raw;
+    root.querySelector('[data-term]').innerHTML = termBox(data, now).__raw;
   }
 }
 
@@ -175,7 +159,7 @@ export function refreshHome(root) {
   if (ta && document.activeElement === ta) {
     const data = getData();
     const now = new Date();
-    for (const [sel, fn] of [['[data-today]', todayBox], ['[data-week]', weekBox], ['[data-term]', termBox], ['[data-logs]', logBox]])
+    for (const [sel, fn] of [['[data-today]', todayBox], ['[data-week]', weekBox], ['[data-term]', termBox]])
       root.querySelector(sel).innerHTML = fn(data, now).__raw;
     return;
   }

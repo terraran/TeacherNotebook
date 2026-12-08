@@ -193,26 +193,15 @@ export function renderSettings(root) {
   root.innerHTML = html`
   <div class="bar"><h1>ตั้งค่า</h1></div>
 
-  <section class="sec"><h2>บัญชีและข้อมูล</h2>
-    <div class="sub">${mode === 'local'
-      ? 'โหมดในเครื่อง: ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น ยังไม่ซิงก์กับมือถือ (ใส่ sheetsUrl ใน js/config.js เพื่อใช้ Google Sheet)'
-      : html`เข้าสู่ระบบเป็น ${user?.email || user?.displayName} · ข้อมูลอยู่ใน Google Sheet · เครื่องอื่นจะเห็นการแก้เมื่อเปิดหรือสลับกลับมาที่แอป`}</div>
-    <div class="sub">นำเข้าครั้งแรกเมื่อ ${data.meta?.importedAt ? new Date(data.meta.importedAt).toLocaleString('th-TH') : '—'}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn" data-reimport>นำเข้าไฟล์ใหม่ (แทนที่ทั้งหมด)</button>
-      ${mode === 'sheets' ? html`<button class="btn" data-reload>โหลดจากชีตใหม่</button>` : ''}
-      ${getSheetUrl() ? html`<a class="btn" href="${getSheetUrl()}" target="_blank" rel="noopener" style="text-decoration:none">เปิด Google Sheet</a>` : ''}
-      ${mode === 'sheets' ? html`<button class="btn" data-signout>ออกจากระบบ</button>` : ''}
-    </div>
-  </section>
+  <h2 class="group-h">ใช้บ่อย</h2>
+  <p class="group-sub">ตารางรายสัปดาห์และวันที่ไม่ปกติ · กดแถวเพื่อแก้ไข</p>
 
-  <section class="sec"><h2>การแสดงผล</h2>
-    <label class="check"><input type="checkbox" data-autonight ${tp.autoNight ? 'checked' : ''}> เปลี่ยนเป็นโหมดกลางคืนอัตโนมัติในช่วงดึก (19:00–24:00) · ตั้งแยกแต่ละเครื่อง</label>
-  </section>
-
-  <section class="sec"><h2>ภาคเรียน <button class="btn" data-add-term>+ เพิ่ม</button></h2>
-    ${Object.entries(terms(data)).sort(([, a], [, b]) => a.start.localeCompare(b.start)).map(([id, t]) =>
-      row(html`data-term="${id}"`, html`ภาคเรียน ${t.name}`, `${t.start} → ${t.end}`))}
+  <section class="sec"><h2>ตารางประจำ <button class="btn" data-add-rec>+ เพิ่ม</button></h2>
+    ${recurring.map(([id, r]) =>
+      row(html`data-rec="${id}"`, html`<span class="typelab"><i class="dot" style="background:${types(data)[r.type]?.color}"></i>${r.title}</span>
+        ${r.background ? html` <span class="tag">แถบพื้นหลัง</span>` : ''}
+        ${r.studentId && students[r.studentId]?.status === 'paused' ? html` <span class="tag">พักไว้</span>` : ''}`,
+        `${DAY_ABBR[r.dow]} ${r.start}–${r.end}`))}
   </section>
 
   <section class="sec"><h2>วันพิเศษ <button class="btn" data-add-special>+ เพิ่ม</button></h2>
@@ -227,13 +216,13 @@ export function renderSettings(root) {
         ${l.confirmed ? '' : html` <span class="tag warn">รอยืนยัน</span>`}<div class="muted">${l.reason}</div>`))}
   </section>
 
-  <section class="sec"><h2>ตารางประจำ <button class="btn" data-add-rec>+ เพิ่ม</button></h2>
-    ${recurring.map(([id, r]) =>
-      row(html`data-rec="${id}"`, html`<span class="typelab"><i class="dot" style="background:${types(data)[r.type]?.color}"></i>${r.title}</span>
-        ${r.background ? html` <span class="tag">แถบพื้นหลัง</span>` : ''}
-        ${r.studentId && students[r.studentId]?.status === 'paused' ? html` <span class="tag">พักไว้</span>` : ''}`,
-        `${DAY_ABBR[r.dow]} ${r.start}–${r.end}`))}
+  <section class="sec"><h2>ภาคเรียน <button class="btn" data-add-term>+ เพิ่ม</button></h2>
+    ${Object.entries(terms(data)).sort(([, a], [, b]) => a.start.localeCompare(b.start)).map(([id, t]) =>
+      row(html`data-term="${id}"`, html`ภาคเรียน ${t.name}`, `${t.start} → ${t.end}`))}
   </section>
+
+  <h2 class="group-h">ข้อมูลตั้งต้น</h2>
+  <p class="group-sub">นำเข้าจากไฟล์ตั้งต้น ไม่ค่อยต้องแก้ · ป้ายเหลือง “รอยืนยัน” = ยังไม่ได้ตรวจ</p>
 
   <section class="sec"><h2>นักเรียนพิเศษ</h2>
     ${Object.entries(students).map(([id, s]) =>
@@ -253,6 +242,24 @@ export function renderSettings(root) {
 
   <section class="sec"><h2>ประเภทกิจกรรม</h2>
     ${Object.entries(types(data)).map(([id, t]) => row(html`data-type="${id}"`, typeLabel(data, id), t.termBound ? 'เฉพาะเปิดเทอม' : 'ทุกวัน'))}
+  </section>
+
+  <h2 class="group-h">บัญชีและการแสดงผล</h2>
+  <section class="sec"><h2>บัญชีและข้อมูล</h2>
+    <div class="sub">${mode === 'local'
+      ? 'โหมดในเครื่อง: ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น ยังไม่ซิงก์กับมือถือ (ใส่ sheetsUrl ใน js/config.js เพื่อใช้ Google Sheet)'
+      : html`เข้าสู่ระบบเป็น ${user?.email || user?.displayName} · ข้อมูลอยู่ใน Google Sheet · เครื่องอื่นจะเห็นการแก้เมื่อเปิดหรือสลับกลับมาที่แอป`}</div>
+    <div class="sub">นำเข้าครั้งแรกเมื่อ ${data.meta?.importedAt ? new Date(data.meta.importedAt).toLocaleString('th-TH') : '—'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" data-reimport>นำเข้าไฟล์ใหม่ (แทนที่ทั้งหมด)</button>
+      ${mode === 'sheets' ? html`<button class="btn" data-reload>โหลดจากชีตใหม่</button>` : ''}
+      ${getSheetUrl() ? html`<a class="btn" href="${getSheetUrl()}" target="_blank" rel="noopener" style="text-decoration:none">เปิด Google Sheet</a>` : ''}
+      ${mode === 'sheets' ? html`<button class="btn" data-signout>ออกจากระบบ</button>` : ''}
+    </div>
+  </section>
+
+  <section class="sec"><h2>การแสดงผล</h2>
+    <label class="check"><input type="checkbox" data-autonight ${tp.autoNight ? 'checked' : ''}> เปลี่ยนเป็นโหมดกลางคืนอัตโนมัติในช่วงดึก (19:00–24:00) · ตั้งแยกแต่ละเครื่อง</label>
   </section>`.__raw;
 
   root.onclick = async (e) => {

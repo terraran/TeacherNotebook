@@ -1,9 +1,9 @@
 // Calendar: week view (7 days × 4 slots) and month view.
 
-import { html, SLOTS, dateKey, parseDate, addDays, weekStart, thaiDateShort, DAY_ABBR, DAY_FULL, MONTH_FULL, slotOf } from '../util.js';
-import { occurrences, bySlot, specialDaysOn, termOn, findOccurrence, types } from '../model.js';
+import { html, SLOTS, dateKey, parseDate, addDays, weekStart, thaiDateShort, DAY_ABBR, DAY_FULL, MONTH_FULL } from '../util.js';
+import { occurrences, bySlot, specialDaysOn, termOn, findOccurrence } from '../model.js';
 import { getData } from '../store.js';
-import { itemLine, legend, typeColor, occurrenceSheet, eventForm } from '../ui.js';
+import { itemLine, legend, typeColor, occurrenceSheet, newEvent } from '../ui.js';
 import { recurringForm } from './settings.js';
 
 const state = { view: 'week', anchor: new Date() };
@@ -112,6 +112,7 @@ export function renderCalendar(root) {
       <button class="btn primary" data-add>+ เพิ่มรายการ</button>
     </div>
     ${legend(data)}
+    <p class="hint" style="margin:-4px 0 12px">กดรายการเพื่อดูรายละเอียด · รายการประจำแก้ได้จากหน้าต่างรายละเอียดหรือหน้าตั้งค่า</p>
     ${v.body}`.__raw;
 
   root.onclick = (e) => {
@@ -128,8 +129,7 @@ export function renderCalendar(root) {
       const today = new Date();
       const inView = state.view === 'week' && weekStart(today).getTime() === weekStart(state.anchor).getTime();
       const d = inView || state.view === 'month' ? today : weekStart(state.anchor);
-      const now = slotOf(today.getHours() * 60) || SLOTS[2];
-      return eventForm({ date: dateKey(d), start: now.start, end: now.start.replace(/^(\d\d)/, (h) => String(Number(h) + 1).padStart(2, '0')), type: Object.keys(types(data)).includes('personal') ? 'personal' : undefined });
+      return newEvent(d);
     } else if (t.dataset.occ) {
       const o = findOccurrence(getData(), t.dataset.occ);
       if (o) occurrenceSheet(o, { onEditRecurring: recurringForm });

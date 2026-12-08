@@ -1,6 +1,6 @@
 // Shared UI pieces: dialogs, generic form, occurrence chips and detail sheet.
 
-import { html, raw, esc, SLOTS, slotOf, parseDate, thaiDateLong, DAY_FULL, toMin, fromMin } from './util.js';
+import { html, raw, esc, SLOTS, slotOf, parseDate, thaiDateLong, DAY_FULL, toMin, fromMin, dateKey } from './util.js';
 import { col, types, ictTopic, shortName } from './model.js';
 import { getData, patch } from './store.js';
 
@@ -231,3 +231,10 @@ export function occurrenceSheet(o, { onEditRecurring } = {}) {
 }
 
 export { esc };
+
+/** "+ เพิ่มรายการ" on a date: starts at the current slot (or ค่ำ), one hour long. */
+export function newEvent(date = new Date()) {
+  const s = slotOf(new Date().getHours() * 60) || SLOTS[2];
+  const end = fromMin(Math.min(toMin(s.start) + 60, 24 * 60 - 1));
+  eventForm({ date: dateKey(date), start: s.start, end, type: types(getData()).personal ? 'personal' : undefined });
+}
